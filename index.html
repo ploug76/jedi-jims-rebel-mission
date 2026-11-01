@@ -404,8 +404,11 @@ let UIE=[],SAFE={l:0,t:0,r:0,b:0},TIME=0,howPage=0,BTNDOWN=null,prevState='title
 const FONT='"Trebuchet MS","Segoe UI",system-ui,-apple-system,sans-serif';
 function reg(k,x,y,w,h){UIE.push({k,x,y,w,h})}
 function safeArea(){if(window.__SAFE)return window.__SAFE;const c=getComputedStyle(document.getElementById('sp'));return{t:parseFloat(c.paddingTop)||0,r:parseFloat(c.paddingRight)||0,b:parseFloat(c.paddingBottom)||0,l:parseFloat(c.paddingLeft)||0}}
-function resize(){DPR=Math.min(3,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px'}
-addEventListener('resize',resize);resize();
+/* Peter Oct 31 9:12 PM: iPhone cutoff fix - size to the VISIBLE viewport */
+function viewWH(){const vv=window.visualViewport,de=document.documentElement;let w=innerWidth||de.clientWidth,h=innerHeight||de.clientHeight;
+ if(de.clientHeight>0)h=Math.min(h,de.clientHeight);if(vv&&vv.scale>0.99&&vv.scale<1.01){w=Math.min(w,vv.width)||w;h=Math.min(h,vv.height)||h}return[Math.max(1,Math.round(w)),Math.max(1,Math.round(h))]}
+function resize(){DPR=Math.min(3,window.devicePixelRatio||1);[W,H]=viewWH();cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px'}
+addEventListener('resize',resize);resize();if(window.visualViewport)visualViewport.addEventListener('resize',resize);setInterval(()=>{const [w,h]=viewWH();if(w!==W||h!==H)resize()},400);
 function S(){const s=safeArea();SAFE=s;return{l:s.l,t:s.t,r:W-s.r,b:H-s.b,w:W-s.l-s.r,h:H-s.t-s.b}}
 function font(sz,b){return (b===false?'':'bold ')+Math.round(sz)+'px '+FONT}
 function fit(text,maxW,sz,b){ctx.font=font(sz,b);let w=ctx.measureText(text).width;if(w>maxW){sz=Math.max(Math.min(sz,16),sz*maxW/w);ctx.font=font(sz,b);w=ctx.measureText(text).width}return{sz,w}}
@@ -495,11 +498,12 @@ function drawHow(){const s=S();drawSky(TIME,2);const pw=Math.min(s.w-24,560),ph=
  button('hn',x+pw-16-bw,by,bw,bh,howPage<HOW.length-1?'Next ▶':'Got it!','#1f9d55',()=>{if(howPage<HOW.length-1)howPage++;else go(prevState==='pause'?'pause':'title')})}
 /* Peter's button cluster (Oct 30 2026): JUMP big orange bottom-right, second button smaller green just left of it and a bit higher */
 function __pbGeo(W,H,SA){SA=SA||{l:0,r:0,t:0,b:0};let big,sm,J,O;
+ /* Peter Oct 31 9:10 PM: NES pad - LAZORD (green) left, JUMP (orange) right, level, both the old green size */
  if(H>W*1.05){const ph=H*.33;big=Math.min(124,Math.max(92,ph*.36));sm=Math.round(big*.84);const bot=Math.min(46,Math.max(18,ph*.14))+(SA.b||0);
-  J=[W-(SA.r||0)-16-big/2,H-bot-big/2,big/2];O=[W-(SA.r||0)-16-big-14-sm/2,H-bot-big*.42-sm/2,sm/2]}
+  J=[W-(SA.r||0)-16-sm/2,H-bot-sm/2,sm/2];O=[J[0]-sm-18,J[1],sm/2]}
  else{big=Math.min(96,Math.max(72,H*.21));sm=Math.round(big*.82);const bot=12+(SA.b||0);
-  J=[W-(SA.r||0)-14-big/2,H-bot-big/2,big/2];O=[W-(SA.r||0)-14-big-10-sm/2,H-bot-big*.18-sm/2,sm/2]}
- return{J,O,big,sm}}
+  J=[W-(SA.r||0)-14-sm/2,H-bot-sm/2,sm/2];O=[J[0]-sm-16,J[1],sm/2]}
+ return{J,O,big:sm,sm}}
 function __pbHit(g,x,y){const dj=Math.hypot(x-g.J[0],y-g.J[1]),dob=Math.hypot(x-g.O[0],y-g.O[1]);
  if(dj<g.J[2]*1.6||dob<g.O[2]*1.6)return dj/g.J[2]<=dob/g.O[2]?'J':'O';return null}
 function __pbDraw(ctx,c,label,orange,down,big){const x=c[0],r=c[2],y=c[1]+(down?3:0),fx=x-r*.3,fy=y-r*.4;ctx.save();
